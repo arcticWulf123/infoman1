@@ -1,0 +1,65 @@
+INFOMAN1 Week 13 - constraints as the server stores them
+Database: infoman1_week13_check
+
+== SHOW CREATE TABLE department ==
+*************************** 1. row ***************************
+       Table: department
+Create Table: CREATE TABLE `department` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_department_name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== SHOW CREATE TABLE employee ==
+*************************** 1. row ***************************
+       Table: employee
+Create Table: CREATE TABLE `employee` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `emp_code` char(5) NOT NULL,
+  `first_name` varchar(50) NOT NULL,
+  `last_name` varchar(50) NOT NULL,
+  `job_title` varchar(40) NOT NULL,
+  `salary` decimal(10,2) NOT NULL,
+  `hire_date` date NOT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
+  `department_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_employee_emp_code` (`emp_code`),
+  KEY `idx_employee_department` (`department_id`),
+  CONSTRAINT `fk_employee_department` FOREIGN KEY (`department_id`) REFERENCES `department` (`id`),
+  CONSTRAINT `chk_employee_status` CHECK ((`status` in (_utf8mb4'ACTIVE',_utf8mb4'ON_LEAVE',_utf8mb4'INACTIVE')))
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== SHOW CREATE TABLE salary_changes ==
+*************************** 1. row ***************************
+       Table: salary_changes
+Create Table: CREATE TABLE `salary_changes` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `employee_id` bigint NOT NULL,
+  `amount_change` decimal(10,2) NOT NULL,
+  `reason` varchar(20) NOT NULL,
+  `changed_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_salary_changes_employee` (`employee_id`),
+  CONSTRAINT `fk_salary_changes_employee` FOREIGN KEY (`employee_id`) REFERENCES `employee` (`id`),
+  CONSTRAINT `chk_salary_changes_reason` CHECK ((`reason` in (_utf8mb4'HIRE',_utf8mb4'RAISE',_utf8mb4'BONUS',_utf8mb4'DEDUCTION',_utf8mb4'ADJUSTMENT')))
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+
+== foreign keys from information_schema ==
++----------------------------+----------------+-----------------------+
+| CONSTRAINT_NAME            | TABLE_NAME     | REFERENCED_TABLE_NAME |
++----------------------------+----------------+-----------------------+
+| fk_employee_department     | employee       | department            |
+| fk_salary_changes_employee | salary_changes | employee              |
++----------------------------+----------------+-----------------------+
+
+== unique constraints from information_schema ==
++------------+----------------------+
+| TABLE_NAME | CONSTRAINT_NAME      |
++------------+----------------------+
+| department | uk_department_name   |
+| employee   | uk_employee_emp_code |
++------------+----------------------+
+
+== CHECK constraints are visible in the SHOW CREATE TABLE output above ==

@@ -1,0 +1,38 @@
+INFOMAN1 Week 13 - the view reads current base-table rows
+Database: infoman1_week13_check. The view is created by views.sql and is NOT recreated below.
+
+== BEFORE any change: SELECT ... FROM v_employee_salary WHERE employee_id = 5 ==
++-------------+-----------+----------------+--------------+--------------+-------+
+| employee_id | employee  | current_salary | change_count | ledger_total | drift |
++-------------+-----------+----------------+--------------+--------------+-------+
+|           5 | Anna Cruz |       43650.00 |            1 |     43650.00 |  0.00 |
++-------------+-----------+----------------+--------------+--------------+-------+
+
+== STEP 1: UPDATE employee SET salary = salary + 1000.00 WHERE id = 5 ==
+== STEP 2: INSERT INTO salary_changes (5, 1000.00, 'RAISE', NOW(6)) ==========
+== AFTER: same SELECT, no CREATE OR REPLACE VIEW in between =================
++-------------+-----------+----------------+--------------+--------------+-------+
+| employee_id | employee  | current_salary | change_count | ledger_total | drift |
++-------------+-----------+----------------+--------------+--------------+-------+
+|           5 | Anna Cruz |       44650.00 |            2 |     44650.00 |  0.00 |
++-------------+-----------+----------------+--------------+--------------+-------+
+
+The cached salary and the ledger moved together, so drift stays 0.00.
+
+== Proof that drift detects an inconsistent direct UPDATE ====================
+UPDATE employee SET salary = salary + 500.00 WHERE id = 5;   -- ledger untouched
+
++-------------+----------------+--------------+--------+
+| employee_id | current_salary | ledger_total | drift  |
++-------------+----------------+--------------+--------+
+|           5 |       45150.00 |     44650.00 | 500.00 |
++-------------+----------------+--------------+--------+
+
+== Reverted the raw update, same view, no rebuild ===========================
++-------------+----------------+--------------+-------+
+| employee_id | current_salary | ledger_total | drift |
++-------------+----------------+--------------+-------+
+|           5 |       44650.00 |     44650.00 |  0.00 |
++-------------+----------------+--------------+-------+
+
+The view is a stored SELECT: it never held a copy of the data.

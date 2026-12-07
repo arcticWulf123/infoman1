@@ -1,0 +1,16 @@
+INFOMAN1 Week 13 - rejected foreign key
+Database: infoman1_week13_check
+
+== input: an employee pointing at department 999, which does not exist ======
+INSERT INTO employee (emp_code, first_name, last_name, job_title, salary, hire_date, status, department_id)
+VALUES ('BAD01', 'Bad', 'Department', 'Tester', 1000.00, '2024-01-01', 'ACTIVE', 999);
+
+== actual server response ===================================================
+ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`infoman1_week13_check`.`employee`, CONSTRAINT `fk_employee_department` FOREIGN KEY (`department_id`) REFERENCES `department` (`id`))
+
+== nothing was inserted =====================================================
++---------------------------+
+| employees_with_code_BAD01 |
++---------------------------+
+|                         0 |
++---------------------------+

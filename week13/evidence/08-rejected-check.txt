@@ -1,0 +1,16 @@
+INFOMAN1 Week 13 - rejected CHECK constraint values
+Database: infoman1_week13_check (CHECK constraints are enforced from MySQL 8.0.16+; this server is 9.7.2)
+
+== input: an employee status outside ('ACTIVE','ON_LEAVE','INACTIVE') ======
+INSERT INTO employee (emp_code, first_name, last_name, job_title, salary, hire_date, status, department_id)
+VALUES ('BAD02', 'Bad', 'Status', 'Tester', 1000.00, '2024-01-01', 'RETIRED', 1);
+
+== actual server response ===================================================
+ERROR 3819 (HY000) at line 1: Check constraint 'chk_employee_status' is violated.
+
+== input: a ledger reason outside ('HIRE','RAISE','BONUS','DEDUCTION','ADJUSTMENT')
+INSERT INTO salary_changes (employee_id, amount_change, reason, changed_at)
+VALUES (1, 10.00, 'PROMOTION', NOW(6));
+
+== actual server response ===================================================
+ERROR 3819 (HY000) at line 1: Check constraint 'chk_salary_changes_reason' is violated.

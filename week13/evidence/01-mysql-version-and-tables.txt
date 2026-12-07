@@ -1,0 +1,36 @@
+INFOMAN1 Week 13 - schema inspection
+Database: infoman1_week13_check (created empty, then schema.sql -> seed.sql -> views.sql)
+Server: MySQL on 127.0.0.1:3307
+
+== SELECT VERSION() ==
++---------------+
+| mysql_version |
++---------------+
+| 9.7.2         |
++---------------+
+
+== SHOW TABLES ==
++---------------------------------+
+| Tables_in_infoman1_week13_check |
++---------------------------------+
+| department                      |
+| employee                        |
+| salary_changes                  |
+| v_employee_salary               |
++---------------------------------+
+
+== row counts ==
++-------------+-----------+-------------+
+| departments | employees | ledger_rows |
++-------------+-----------+-------------+
+|           7 |        15 |          20 |
++-------------+-----------+-------------+
+
+== schema objects: InnoDB for all three tables ==
++----------------+--------+
+| TABLE_NAME     | ENGINE |
++----------------+--------+
+| department     | InnoDB |
+| employee       | InnoDB |
+| salary_changes | InnoDB |
++----------------+--------+

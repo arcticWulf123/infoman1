@@ -1,0 +1,27 @@
+INFOMAN1 Week 13 - rejected duplicate values (UNIQUE constraints)
+Database: infoman1_week13_check
+
+== input: a second employee with an existing emp_code =======================
+INSERT INTO employee (emp_code, first_name, last_name, job_title, salary, hire_date, status, department_id)
+VALUES ('E2951', 'Duplicate', 'Code', 'Tester', 1000.00, '2024-01-01', 'ACTIVE', 1);
+
+== actual server response ===================================================
+ERROR 1062 (23000) at line 1: Duplicate entry 'E2951' for key 'employee.uk_employee_emp_code'
+
+== input: a second department named 'Sales' ================================
+INSERT INTO department (name) VALUES ('Sales');
+
+== actual server response ===================================================
+ERROR 1062 (23000) at line 1: Duplicate entry 'Sales' for key 'department.uk_department_name'
+
+== nothing was inserted =====================================================
++---------------------------+
+| employees_with_code_E2951 |
++---------------------------+
+|                         1 |
++---------------------------+
++-------------------------+
+| departments_named_Sales |
++-------------------------+
+|                       1 |
++-------------------------+

@@ -1,0 +1,35 @@
+INFOMAN1 Week 13 - the application read matches the database
+Application: https://github.com/arcticWulf123/webdev2/tree/week13 (Spring Boot at branch root)
+Database: infoman1_week8 (the development database the running app is configured for)
+
+== GET http://localhost:8080/api/employees/1 ==
+{"id":1,"empCode":"E2951","firstName":"Mario","lastName":"Gutierrez","fullName":"Mario Gutierrez","jobTitle":"Sales Manager","salary":107500.00,"hireDate":"2022-05-20","status":"ACTIVE","departmentId":2,"departmentName":"Sales"}
+
+== SELECT the same row directly =============================================
+SELECT e.id, e.emp_code, e.first_name, e.last_name, e.job_title, e.salary,
+       e.hire_date, e.status, e.department_id, d.name
+FROM employee e
+JOIN department d ON d.id = e.department_id
+WHERE e.id = 1;
+
++----+----------+------------+-----------+---------------+-----------+------------+--------+---------------+-------+
+| id | emp_code | first_name | last_name | job_title     | salary    | hire_date  | status | department_id | name  |
++----+----------+------------+-----------+---------------+-----------+------------+--------+---------------+-------+
+|  1 | E2951    | Mario      | Gutierrez | Sales Manager | 107500.00 | 2022-05-20 | ACTIVE |             2 | Sales |
++----+----------+------------+-----------+---------------+-----------+------------+--------+---------------+-------+
+
+== field-by-field comparison ===============================================
+field            | API response             | MySQL SELECT             | match
+-----------------+--------------------------+--------------------------+------
+id               | 1                        | 1                        | yes
+empCode          | E2951                    | E2951                    | yes
+firstName        | Mario                    | Mario                    | yes
+lastName         | Gutierrez                | Gutierrez                | yes
+jobTitle         | Sales Manager            | Sales Manager            | yes
+salary           | 107500.00                | 107500.00                | yes
+hireDate         | 2022-05-20               | 2022-05-20               | yes
+status           | ACTIVE                   | ACTIVE                   | yes
+departmentId     | 2                        | 2                        | yes
+departmentName   | Sales                    | Sales                    | yes
+
+Every field matches: True
