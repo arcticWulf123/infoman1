@@ -1,0 +1,63 @@
+﻿================================================================
+Week 15 - Evidence 01: three identities, three separate sessions
+Server : MySQL 9.7.2 at 127.0.0.1:3307
+Database: infoman1_week8
+
+Each block below is a NEW connection, not a re-used one. The password
+was supplied through MYSQL_PWD (environment variable) and is never
+printed. SHOW GRANTS output contains no password either.
+================================================================
+
+----------------------------------------------------------------
+Session: Maintainer (administrator)
+Command: mysql -h 127.0.0.1 -P 3307 -u root infoman1_week8      (password entered out of band)
+----------------------------------------------------------------
+*************************** 1. row ***************************
+      login_user: root@localhost
+authenticated_as: root@localhost
+      current_db: infoman1_week8
+*************************** 1. row ***************************
+Grants for root@localhost: GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, RELOAD, SHUTDOWN, PROCESS, FILE, REFERENCES, INDEX, ALTER, SHOW DATABASES, SUPER, CREATE TEMPORARY TABLES, LOCK TABLES, EXECUTE, REPLICATION SLAVE, REPLICATION CLIENT, CREATE VIEW, SHOW VIEW, CREATE ROUTINE, ALTER ROUTINE, CREATE USER, EVENT, TRIGGER, CREATE TABLESPACE, CREATE ROLE, DROP ROLE ON *.* TO `root`@`localhost` WITH GRANT OPTION
+*************************** 2. row ***************************
+Grants for root@localhost: GRANT ALLOW_NONEXISTENT_DEFINER,APPLICATION_PASSWORD_ADMIN,AUDIT_ABORT_EXEMPT,AUDIT_ADMIN,AUTHENTICATION_POLICY_ADMIN,BACKUP_ADMIN,BINLOG_ADMIN,BINLOG_ENCRYPTION_ADMIN,CLONE_ADMIN,CONNECTION_ADMIN,CREATE_SPATIAL_REFERENCE_SYSTEM,ENCRYPTION_KEY_ADMIN,FIREWALL_EXEMPT,FLUSH_OPTIMIZER_COSTS,FLUSH_PRIVILEGES,FLUSH_STATUS,FLUSH_TABLES,FLUSH_USER_RESOURCES,GROUP_REPLICATION_ADMIN,GROUP_REPLICATION_STREAM,INNODB_REDO_LOG_ARCHIVE,INNODB_REDO_LOG_ENABLE,MANAGE_DATA_MASKING_POLICY,OPTIMIZE_LOCAL_TABLE,PASSWORDLESS_USER_ADMIN,PERSIST_RO_VARIABLES_ADMIN,REPLICATION_APPLIER,REPLICATION_SLAVE_ADMIN,RESOURCE_GROUP_ADMIN,RESOURCE_GROUP_USER,ROLE_ADMIN,SENSITIVE_VARIABLES_OBSERVER,SERVICE_CONNECTION_ADMIN,SESSION_VARIABLES_ADMIN,SET_ANY_DEFINER,SHOW_ROUTINE,SYSTEM_USER,SYSTEM_VARIABLES_ADMIN,TABLE_ENCRYPTION_ADMIN,TELEMETRY_LOG_ADMIN,TRANSACTION_GTID_TAG,XA_RECOVER_ADMIN ON *.* TO `root`@`localhost` WITH GRANT OPTION
+*************************** 3. row ***************************
+Grants for root@localhost: GRANT PROXY ON ``@`` TO `root`@`localhost` WITH GRANT OPTION
+
+----------------------------------------------------------------
+Session: Runtime (Spring Boot connection)
+Command: mysql -h 127.0.0.1 -P 3307 -u hr_app infoman1_week8      (password entered out of band)
+----------------------------------------------------------------
+*************************** 1. row ***************************
+      login_user: hr_app@localhost
+authenticated_as: hr_app@localhost
+      current_db: infoman1_week8
+*************************** 1. row ***************************
+Grants for hr_app@localhost: GRANT USAGE ON *.* TO `hr_app`@`localhost`
+*************************** 2. row ***************************
+Grants for hr_app@localhost: GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`department` TO `hr_app`@`localhost`
+*************************** 3. row ***************************
+Grants for hr_app@localhost: GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`employee` TO `hr_app`@`localhost`
+*************************** 4. row ***************************
+Grants for hr_app@localhost: GRANT SELECT, INSERT, DELETE ON `infoman1_week8`.`salary_changes` TO `hr_app`@`localhost`
+
+----------------------------------------------------------------
+Session: Report (read-only reporting)
+Command: mysql -h 127.0.0.1 -P 3307 -u hr_report infoman1_week8      (password entered out of band)
+----------------------------------------------------------------
+*************************** 1. row ***************************
+      login_user: hr_report@localhost
+authenticated_as: hr_report@localhost
+      current_db: infoman1_week8
+*************************** 1. row ***************************
+Grants for hr_report@localhost: GRANT USAGE ON *.* TO `hr_report`@`localhost`
+*************************** 2. row ***************************
+Grants for hr_report@localhost: GRANT SELECT ON `infoman1_week8`.`v_employee_salary` TO `hr_report`@`localhost`
+
+Interpretation:
+  login_user       = what the client sent (the account name).
+  authenticated_as = the matching account row, including its host.
+  hr_app and hr_report both resolve to @localhost because the server
+  resolves 127.0.0.1 to localhost (@@skip_name_resolve = 0). A grant
+  created for '%' would also match, but would allow any host.
+  hr_app has DML on the three base tables and nothing else.
+  hr_report has SELECT on one view and nothing else.

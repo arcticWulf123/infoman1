@@ -1,0 +1,68 @@
+========================================================================
+Week 15 - Evidence 05: the report account is read-only and view-scoped
+========================================================================
+Session: hr_report@localhost on infoman1_week8 (a fresh connection)
+
+--- 1. The view and its security context (administrator) ---------------
+    SQL SECURITY DEFINER means MySQL checks the DEFINER's privileges on
+    employee/department, not the report user's. That is why a user with
+    no SELECT on the base tables can still read the view.
+
++-------------------+----------------+---------------+
+| TABLE_NAME        | DEFINER        | SECURITY_TYPE |
++-------------------+----------------+---------------+
+| v_employee_salary | root@localhost | DEFINER       |
++-------------------+----------------+---------------+
+
+*************************** 1. row ***************************
+                View: v_employee_salary
+         Create View: CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `v_employee_salary` AS select `d`.`name` AS `department`,`e`.`id` AS `employee_id`,concat(`e`.`first_name`,' ',`e`.`last_name`) AS `employee`,`e`.`job_title` AS `job_title`,`e`.`status` AS `status`,`e`.`salary` AS `current_salary`,count(`s`.`id`) AS `change_count`,coalesce(sum(`s`.`amount_change`),0) AS `ledger_total`,round((`e`.`salary` - coalesce(sum(`s`.`amount_change`),0)),2) AS `drift` from ((`employee` `e` join `department` `d` on((`d`.`id` = `e`.`department_id`))) left join `salary_changes` `s` on((`s`.`employee_id` = `e`.`id`))) group by `e`.`id`,`d`.`name`,`e`.`first_name`,`e`.`last_name`,`e`.`job_title`,`e`.`status`,`e`.`salary`
+character_set_client: cp850
+collation_connection: cp850_general_ci
+
+--- 2. hr_report reads the approved report ------------------------------
+
++---------------------+
+| authenticated_as    |
++---------------------+
+| hr_report@localhost |
++---------------------+
+
++----------------+------------+-----------+
+| rows_in_report | payroll    | max_drift |
++----------------+------------+-----------+
+|             15 | 1131000.00 |      0.00 |
++----------------+------------+-----------+
+
++-------------+------------------+------------+-----------------+----------------+--------------+--------------+-------+
+| employee_id | employee         | department | job_title       | current_salary | change_count | ledger_total | drift |
++-------------+------------------+------------+-----------------+----------------+--------------+--------------+-------+
+|           1 | Mario Gutierrez  | Sales      | Sales Manager   |      107500.00 |            1 |    107500.00 |  0.00 |
+|           2 | Rico Jimenez     | Sales      | Sales Manager   |      131050.00 |            2 |    131050.00 |  0.00 |
+|           3 | Mavis Santos     | Sales      | Account Manager |       47400.00 |            1 |     47400.00 |  0.00 |
+|           4 | Bianca Velasquez | HR         | HR Specialist   |       53250.00 |            1 |     53250.00 |  0.00 |
+|           5 | Anna Cruz        | HR         | Recruiter       |       43650.00 |            1 |     43650.00 |  0.00 |
++-------------+------------------+------------+-----------------+----------------+--------------+--------------+-------+
+
+--- 3. The same account cannot read the base tables ---------------------
+    This is the proof that access comes through the view, not through a
+    broad database grant that happened to be left behind.
+
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'hr_report'@'localhost' for table 'employee'
+
+--- 4. The same account cannot write ------------------------------------
+
+ERROR 1142 (42000) at line 1: INSERT command denied to user 'hr_report'@'localhost' for table 'salary_changes'
+
+ERROR 1142 (42000) at line 1: DELETE command denied to user 'hr_report'@'localhost' for table 'salary_changes'
+
+--- 5. Administrator confirms no rows were written ----------------------
+
++---------------------+-----------+
+| salary_changes_rows | employees |
++---------------------+-----------+
+|                  20 |        15 |
++---------------------+-----------+
+
+Summary: hr_report can read one report and nothing else. It cannot read
+the base tables, cannot INSERT, cannot DELETE, and holds no DDL rights.

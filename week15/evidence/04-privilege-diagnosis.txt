@@ -1,0 +1,119 @@
+========================================================================
+Week 15 - Evidence 04: one real privilege diagnosis
+========================================================================
+Symptom: deleting an employee returned HTTP 500 while it had worked
+         moments earlier. Only the DELETE grant on salary_changes was
+         removed; nothing else changed.
+
+Why this is the interesting case: creating an employee writes an
+opening HIRE row to salary_changes, and deleting that employee has to
+remove the row first or the foreign key blocks the delete. So DELETE
+on salary_changes is genuinely required - omitting it is a real bug,
+not an over-grant.
+
+--- 1. Grants before the change (administrator) ------------------------
++-----------------------------------------------------------------------------------------------+
+| Grants for hr_app@localhost                                                                   |
++-----------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_app`@`localhost`                                                    |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`department` TO `hr_app`@`localhost` |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`employee` TO `hr_app`@`localhost`   |
+| GRANT SELECT, INSERT, DELETE ON `infoman1_week8`.`salary_changes` TO `hr_app`@`localhost`     |
++-----------------------------------------------------------------------------------------------+
+
+--- 2. Administrator removes ONLY this one privilege -------------------
+     REVOKE DELETE ON infoman1_week8.salary_changes FROM 'hr_app'@'localhost';
+
+
++-----------------------------------------------------------------------------------------------+
+| Grants for hr_app@localhost                                                                   |
++-----------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_app`@`localhost`                                                    |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`department` TO `hr_app`@`localhost` |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`employee` TO `hr_app`@`localhost`   |
+| GRANT SELECT, INSERT ON `infoman1_week8`.`salary_changes` TO `hr_app`@`localhost`             |
++-----------------------------------------------------------------------------------------------+
+
+No FLUSH PRIVILEGES was run. Table-level grant changes take effect on
+the next statement, even on connections the pool already opened.
+
+--- 3. A fresh hr_app session agrees with the new state -----------------
++------------------+
+| authenticated_as |
++------------------+
+| hr_app@localhost |
++------------------+
++-----------------------------------------------------------------------------------------------+
+| Grants for hr_app@localhost                                                                   |
++-----------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_app`@`localhost`                                                    |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`department` TO `hr_app`@`localhost` |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`employee` TO `hr_app`@`localhost`   |
+| GRANT SELECT, INSERT ON `infoman1_week8`.`salary_changes` TO `hr_app`@`localhost`             |
++-----------------------------------------------------------------------------------------------+
+
+--- 4. The application can still CREATE (INSERT is still granted) ------
+  POST /api/employees  -> HTTP 201
+  <- {"id":18,"empCode":"W15D1","firstName":"Diag","lastName":"Delete","fullName":"Diag Delete","jobTitle":"Clerk","salary":30000.00,"hireDate":"2024-07-01","status":"ACTIVE","departmentId":1,"departmentName":"IT"}
+
++------+----------+----------+-------------+
+| id   | emp_code | salary   | ledger_rows |
++------+----------+----------+-------------+
+|   18 | W15D1    | 30000.00 |           1 |
++------+----------+----------+-------------+
+
+--- 5. The application now tries to DELETE employee 18 ----------------
+  DELETE /api/employees/18  -> HTTP 500
+  <- {"status":500,"message":"An unexpected error occurred","errors":null,"timestamp":"2026-12-08T14:49:40.709654600Z"}
+
+  HTTP 500 is the generic handler: the application did not anticipate a
+  missing database privilege, so it logged the real cause and returned a
+  safe message. The next step reads that log.
+
+--- 6. What the application log actually said --------------------------
+  2026-12-08T22:49:40.688+08:00  WARN 2540 --- [finals-hr-catalog] [nio-8081-exec-4] org.hibernate.orm.jdbc.error             : HHH000247: ErrorCode: 1142, SQLState: 42000
+  2026-12-08T22:49:40.688+08:00  WARN 2540 --- [finals-hr-catalog] [nio-8081-exec-4] org.hibernate.orm.jdbc.error             : DELETE command denied to user 'hr_app'@'localhost' for table 'salary_changes'
+  org.springframework.dao.InvalidDataAccessResourceUsageException: JDBC exception executing SQL [DELETE command denied to user 'hr_app'@'localhost' for table 'salary_changes'] [delete sc1_0 from salary_changes sc1_0 where sc1_0.employee_id=?]; SQL [delete sc1_0 from salary_changes sc1_0 where sc1_0.employee_id=?]
+  Caused by: org.hibernate.exception.SQLGrammarException: JDBC exception executing SQL [DELETE command denied to user 'hr_app'@'localhost' for table 'salary_changes'] [delete sc1_0 from salary_changes sc1_0 where sc1_0.employee_id=?]
+  at org.hibernate.exception.internal.SQLExceptionTypeDelegate.convert(SQLExceptionTypeDelegate.java:64) ~[hibernate-core-7.4.5.Final.jar!/:7.4.5.Final]
+  at org.hibernate.exception.internal.StandardSQLExceptionConverter.convert(StandardSQLExceptionConverter.java:34) ~[hibernate-core-7.4.5.Final.jar!/:7.4.5.Final]
+  at org.hibernate.engine.jdbc.spi.SqlExceptionHelper.convert(SqlExceptionHelper.java:115) ~[hibernate-core-7.4.5.Final.jar!/:7.4.5.Final]
+  Caused by: java.sql.SQLSyntaxErrorException: DELETE command denied to user 'hr_app'@'localhost' for table 'salary_changes'
+  at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:112) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+  at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:114) ~[mysql-connector-j-9.7.0.jar!/:9.7.0]
+
+  Root cause: the DELETE statement reached MySQL and MySQL refused it
+  with ERROR 1142 - DELETE command denied to user 'hr_app'@'localhost'
+  for table salary_changes. The application code and the business rule
+  were correct; the grant was incomplete.
+
+--- 7. Fix: restore exactly the missing privilege ----------------------
+     GRANT DELETE ON infoman1_week8.salary_changes TO 'hr_app'@'localhost';
+
+
++-----------------------------------------------------------------------------------------------+
+| Grants for hr_app@localhost                                                                   |
++-----------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_app`@`localhost`                                                    |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`department` TO `hr_app`@`localhost` |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`employee` TO `hr_app`@`localhost`   |
+| GRANT SELECT, INSERT, DELETE ON `infoman1_week8`.`salary_changes` TO `hr_app`@`localhost`     |
++-----------------------------------------------------------------------------------------------+
+
+--- 8. Retry the same request, no restart and no reconnect -------------
+  DELETE /api/employees/18  -> HTTP 204
+  <- 
+
+  The grant change is live immediately. No application restart and no
+  FLUSH PRIVILEGES were needed.
+
+--- 9. Baseline restored -----------------------------------------------
++-------------+-----------+-------------+-----------+
+| departments | employees | ledger_rows | max_drift |
++-------------+-----------+-------------+-----------+
+|           7 |        15 |          20 |      0.00 |
++-------------+-----------+-------------+-----------+
+
+Prevention: the permission matrix in access_control.sql lists DELETE on
+salary_changes explicitly, with the reason, so it is not mistaken for an
+unnecessary grant during review.

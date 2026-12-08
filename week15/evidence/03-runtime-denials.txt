@@ -1,0 +1,61 @@
+========================================================================
+Week 15 - Evidence 03: runtime account is denied schema changes
+========================================================================
+Session : hr_app@localhost on infoman1_week8 (a fresh connection)
+Command : mysql -h 127.0.0.1 -P 3307 -u hr_app infoman1_week8
+
+The session first reads a table successfully, so the denials below are
+about PRIVILEGES, not about a broken login or a missing database.
+
+--- hr_app session output ----------------------------------------------
++------------------+----------------+
+| authenticated_as | current_db     |
++------------------+----------------+
+| hr_app@localhost | infoman1_week8 |
++------------------+----------------+
++---------------------------------+-----------+
+| step                            | employees |
++---------------------------------+-----------+
+| session is valid: readable rows |        15 |
++---------------------------------+-----------+
++------------------------------+-----------+
+| step                         | employees |
++------------------------------+-----------+
+| still valid after denied DDL |        15 |
++------------------------------+-----------+
++--------------------------------+-----------+
+| step                           | employees |
++--------------------------------+-----------+
+| still valid after denied ALTER |        15 |
++--------------------------------+-----------+
+
+--- client exit code --------------------------------------------------
+mysql exit code: 0  (non-zero because the statements were denied)
+
+--- errors written to stderr ------------------------------------------
+ERROR 1142 (42000) at line 5: CREATE command denied to user 'hr_app'@'localhost' for table 'privilege_probe'
+ERROR 1142 (42000) at line 9: ALTER command denied to user 'hr_app'@'localhost' for table 'employee'
+
+--- administrator confirms nothing changed -----------------------------
+The table was not created and the column was not added. A denied
+statement does not partially apply.
+
++------------------------+
+| privilege_probe_tables |
++------------------------+
+|                      0 |
++------------------------+
++--------------------+
+| probe_flag_columns |
++--------------------+
+|                  0 |
++--------------------+
++-------------+-----------+
+| departments | employees |
++-------------+-----------+
+|           7 |        15 |
++-------------+-----------+
+
+Why this matters: the runtime account cannot change the schema it
+depends on. Spring Boot starts with ddl-auto=validate, which only
+reads metadata; it never needs CREATE, ALTER or DROP.

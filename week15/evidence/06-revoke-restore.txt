@@ -1,0 +1,71 @@
+========================================================================
+Week 15 - Evidence 06: REVOKE actually removes access, restore returns it
+========================================================================
+Every numbered block opens a NEW connection, so nothing is cached from
+the previous step.
+
+--- 1. Before: hr_report holds exactly one grant ------------------------
+
++---------------------------------------------------------------------------------+
+| Grants for hr_report@localhost                                                  |
++---------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_report`@`localhost`                                   |
+| GRANT SELECT ON `infoman1_week8`.`v_employee_salary` TO `hr_report`@`localhost` |
++---------------------------------------------------------------------------------+
+
++---------------------+-------------+
+| authenticated_as    | report_rows |
++---------------------+-------------+
+| hr_report@localhost |          15 |
++---------------------+-------------+
+
+--- 2. Administrator revokes the view read ------------------------------
+    REVOKE SELECT ON infoman1_week8.v_employee_salary FROM 'hr_report'@'localhost';
+
+
+
++-----------------------------------------------+
+| Grants for hr_report@localhost                |
++-----------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_report`@`localhost` |
++-----------------------------------------------+
+
+    The view grant is gone; only USAGE remains. There is no broader
+    database-level or global SELECT that would silently keep the read
+    working. That check is the point: a REVOKE only removes the
+    privilege if no other grant still supplies it.
+
+--- 3. Fresh hr_report session is now denied ----------------------------
+    This connection deliberately has no default database, so the failure
+    is the table-level check on the view itself (1142), not a refusal to
+    open the schema (1044).
+
++---------------------+
+| authenticated_as    |
++---------------------+
+| hr_report@localhost |
++---------------------+
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'hr_report'@'localhost' for table 'v_employee_salary'
+
+--- 4. Administrator restores exactly the same privilege ----------------
+    GRANT SELECT ON infoman1_week8.v_employee_salary TO 'hr_report'@'localhost';
+
+
+
++---------------------------------------------------------------------------------+
+| Grants for hr_report@localhost                                                  |
++---------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_report`@`localhost`                                   |
+| GRANT SELECT ON `infoman1_week8`.`v_employee_salary` TO `hr_report`@`localhost` |
++---------------------------------------------------------------------------------+
+
+--- 5. Fresh hr_report session works again ------------------------------
+
++---------------------+-------------+
+| authenticated_as    | report_rows |
++---------------------+-------------+
+| hr_report@localhost |          15 |
++---------------------+-------------+
+
+Result: access removed by REVOKE, verified denied from a new session,
+then restored by GRANT and verified working from another new session.

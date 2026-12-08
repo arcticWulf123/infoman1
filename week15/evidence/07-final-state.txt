@@ -1,0 +1,43 @@
+========================================================================
+Week 15 - Evidence 07: final state after every drill
+========================================================================
+All test rows removed, all grants restored, application stopped.
+
+--- database baseline (matches Week 13 seed) --------------------------
++-------------+-----------+-------------+------------+-----------+
+| departments | employees | ledger_rows | payroll    | max_drift |
++-------------+-----------+-------------+------------+-----------+
+|           7 |        15 |          20 | 1131000.00 |      0.00 |
++-------------+-----------+-------------+------------+-----------+
++-----------+-----------+
+| User      | Host      |
++-----------+-----------+
+| hr_app    | localhost |
+| hr_report | localhost |
++-----------+-----------+
++-----------------------------------------------------------------------------------------------+
+| Grants for hr_app@localhost                                                                   |
++-----------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_app`@`localhost`                                                    |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`department` TO `hr_app`@`localhost` |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week8`.`employee` TO `hr_app`@`localhost`   |
+| GRANT SELECT, INSERT, DELETE ON `infoman1_week8`.`salary_changes` TO `hr_app`@`localhost`     |
++-----------------------------------------------------------------------------------------------+
++---------------------------------------------------------------------------------+
+| Grants for hr_report@localhost                                                  |
++---------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `hr_report`@`localhost`                                   |
+| GRANT SELECT ON `infoman1_week8`.`v_employee_salary` TO `hr_report`@`localhost` |
++---------------------------------------------------------------------------------+
+
+--- accounts are local-only ------------------------------------------
+Both accounts exist only for localhost. No '%' account was created,
+so the same credentials cannot be used from another machine.
+
+--- what was deliberately NOT granted --------------------------------
+  hr_app    : no CREATE/ALTER/DROP/INDEX/REFERENCES, no UPDATE on
+              salary_changes, no SELECT on v_employee_salary
+  hr_report : no SELECT on department/employee/salary_changes, no
+              INSERT/UPDATE/DELETE anywhere, no DDL
+  both      : only the default USAGE ON *.* (always present, grants
+              nothing) plus the object grants listed above

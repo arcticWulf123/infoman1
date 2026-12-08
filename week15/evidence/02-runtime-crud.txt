@@ -1,0 +1,159 @@
+========================================================================
+Week 15 - Evidence 02: the application works on the RESTRICTED account
+========================================================================
+Application : http://127.0.0.1:8081 (webdev2 branch week14, Spring Boot at branch root)
+Database    : infoman1_week8 (the real development database from Week 13)
+
+How it was started (password supplied through the environment, not shown):
+  DB_USER=hr_app
+  DB_URL=jdbc:mysql://127.0.0.1:3307/...
+  java -jar target/taskmanager-0.0.1-SNAPSHOT.jar \\
+       --server.port=8081 --spring.jpa.hibernate.ddl-auto=validate
+
+Startup log excerpt (no credentials):
+  2026-12-08T22:47:03.722+08:00  INFO 2540 --- [finals-hr-catalog] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+  2026-12-08T22:47:04.021+08:00  INFO 2540 --- [finals-hr-catalog] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@965bcbc
+  2026-12-08T22:47:04.024+08:00  INFO 2540 --- [finals-hr-catalog] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+  Database driver: MySQL Connector/J
+  Database version: 9.7.2
+  2026-12-08T22:47:07.804+08:00  INFO 2540 --- [finals-hr-catalog] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8081 (http) with context path '/'
+  2026-12-08T22:47:07.840+08:00  INFO 2540 --- [finals-hr-catalog] [           main] com.midterm.MainApplication              : Started MainApplication in 9.569 seconds (process running for 10.518)
+
+Proof the live HTTP process is connected as hr_app, not root.
+This snapshot is taken as the administrator; the USER column is the
+account the application's own pooled connections authenticated as:
++----+--------+-----------------+----------------+---------+
+| ID | USER   | HOST            | DB             | COMMAND |
++----+--------+-----------------+----------------+---------+
+| 21 | hr_app | localhost:58221 | infoman1_week8 | Sleep   |
+| 22 | hr_app | localhost:58222 | infoman1_week8 | Sleep   |
+| 23 | hr_app | localhost:58223 | infoman1_week8 | Sleep   |
+| 24 | hr_app | localhost:58224 | infoman1_week8 | Sleep   |
+| 25 | hr_app | localhost:58225 | infoman1_week8 | Sleep   |
+| 26 | hr_app | localhost:58226 | infoman1_week8 | Sleep   |
+| 27 | hr_app | localhost:58227 | infoman1_week8 | Sleep   |
+| 28 | hr_app | localhost:58228 | infoman1_week8 | Sleep   |
+| 29 | hr_app | localhost:58229 | infoman1_week8 | Sleep   |
+| 30 | hr_app | localhost:58230 | infoman1_week8 | Sleep   |
+| 31 | root   | localhost:58247 | infoman1_week8 | Query   |
++----+--------+-----------------+----------------+---------+
+
+== BEFORE ==
++-------------+-----------+-------------+------------+-----------+
+| departments | employees | ledger_rows | payroll    | max_drift |
++-------------+-----------+-------------+------------+-----------+
+|           7 |        15 |          20 | 1131000.00 |      0.00 |
++-------------+-----------+-------------+------------+-----------+
+
+== CREATE department: POST /api/departments (INSERT on department) ==
+  POST /api/departments
+  body: {"name":"Runtime Check"}
+  -> HTTP 201
+  <- {"id":22,"name":"Runtime Check"}
+
++----+---------------+
+| id | name          |
++----+---------------+
+| 22 | Runtime Check |
++----+---------------+
+
+== CREATE employee: POST /api/employees (INSERT employee + INSERT HIRE row) ==
+  POST /api/employees
+  body: {"empCode":"W15A1","firstName":"Riley","lastName":"Runtime","jobTitle":"Payroll Analyst","salary":50000.00,"hireDate":"2024-05-01","status":"ACTIVE","departmentId":22}
+  -> HTTP 201
+  <- {"id":16,"empCode":"W15A1","firstName":"Riley","lastName":"Runtime","fullName":"Riley Runtime","jobTitle":"Payroll Analyst","salary":50000.00,"hireDate":"2024-05-01","status":"ACTIVE","departmentId":22,"departmentName":"Runtime Check"}
+
+   SQL check: the employee and its opening HIRE ledger row were both written
++------+----------+------------+-----------+-----------------+----------+--------+---------------+-------------+
+| id   | emp_code | first_name | last_name | job_title       | salary   | status | department_id | ledger_rows |
++------+----------+------------+-----------+-----------------+----------+--------+---------------+-------------+
+|   16 | W15A1    | Riley      | Runtime   | Payroll Analyst | 50000.00 | ACTIVE |            22 |           1 |
++------+----------+------------+-----------+-----------------+----------+--------+---------------+-------------+
+
+== UPDATE employee: PUT /api/employees/16 (UPDATE on employee) ==
+  PUT /api/employees/16
+  body: {"empCode":"W15A1","firstName":"Riley","lastName":"Runtime","jobTitle":"Senior Payroll Analyst","hireDate":"2024-05-01","status":"ON_LEAVE","departmentId":22}
+  -> HTTP 200
+  <- {"id":16,"empCode":"W15A1","firstName":"Riley","lastName":"Runtime","fullName":"Riley Runtime","jobTitle":"Senior Payroll Analyst","salary":50000.00,"hireDate":"2024-05-01","status":"ON_LEAVE","departmentId":22,"departmentName":"Runtime Check"}
+
++----+----------+------------------------+----------+----------+
+| id | emp_code | job_title              | salary   | status   |
++----+----------+------------------------+----------+----------+
+| 16 | W15A1    | Senior Payroll Analyst | 50000.00 | ON_LEAVE |
++----+----------+------------------------+----------+----------+
+
+== SALARY WORKFLOW: POST /api/employees/16/salary-changes (one transaction) ==
+  POST /api/employees/16/salary-changes
+  body: {"amountChange":2500.00,"reason":"RAISE"}
+  -> HTTP 201
+  <- {"id":22,"employeeId":16,"amountChange":2500.00,"reason":"RAISE","changedAt":"2026-12-08T14:48:04.113395900Z","currentSalary":52500.00}
+
+   SQL check: cached salary moved to 52500.00 and the ledger explains it
++----+----------+-------------+--------------+-------+
+| id | salary   | ledger_rows | ledger_total | drift |
++----+----------+-------------+--------------+-------+
+| 16 | 52500.00 |           2 |     52500.00 |  0.00 |
++----+----------+-------------+--------------+-------+
+
+== DELETE BLOCKED by the application rule, not by a missing grant ==
+  DELETE /api/employees/16
+  -> HTTP 409
+  <- {"status":409,"message":"Employee 16 has salary history after hiring and cannot be deleted","errors":null,"timestamp":"2026-12-08T14:48:04.333168400Z"}
+
+   hr_app does hold DELETE on employee. The request still returns 409
+   because this employee has ledger history after hiring. Grants and
+   business rules are independent layers.
+
+== CREATE a second employee that has only the opening HIRE row ==
+  POST /api/employees
+  body: {"empCode":"W15A2","firstName":"Dana","lastName":"Delete","jobTitle":"Clerk","salary":40000.00,"hireDate":"2024-06-01","status":"ACTIVE","departmentId":22}
+  -> HTTP 201
+  <- {"id":17,"empCode":"W15A2","firstName":"Dana","lastName":"Delete","fullName":"Dana Delete","jobTitle":"Clerk","salary":40000.00,"hireDate":"2024-06-01","status":"ACTIVE","departmentId":22,"departmentName":"Runtime Check"}
+
+== DELETE ALLOWED: DELETE on salary_changes then DELETE on employee ==
+  DELETE /api/employees/17
+  -> HTTP 204
+  <- 
+
+   SQL check: both the employee row and its HIRE ledger row are gone
++--------------------+
+| employee_rows_left |
++--------------------+
+|                  0 |
++--------------------+
++------------------+
+| ledger_rows_left |
++------------------+
+|                0 |
++------------------+
+
+== UPDATE department: PUT /api/departments/22 ==
+  PUT /api/departments/22
+  body: {"name":"Runtime Check Renamed"}
+  -> HTTP 200
+  <- {"id":22,"name":"Runtime Check Renamed"}
+
++----+-----------------------+
+| id | name                  |
++----+-----------------------+
+| 22 | Runtime Check Renamed |
++----+-----------------------+
+
+== DELETE department blocked while it still has an employee ==
+  DELETE /api/departments/22
+  -> HTTP 409
+  <- {"status":409,"message":"Department 22 still has employees and cannot be deleted","errors":null,"timestamp":"2026-12-08T14:48:04.791367300Z"}
+
+========================================================================
+MAINTAINER CLEANUP (administrator session, not the runtime account)
+The remaining test rows are removed so the database returns to the
+Week 13 baseline. This is maintenance, not application behaviour.
+========================================================================
+
+
+== AFTER CLEANUP: back to the seeded baseline ==
++-------------+-----------+-------------+------------+-----------+
+| departments | employees | ledger_rows | payroll    | max_drift |
++-------------+-----------+-------------+------------+-----------+
+|           7 |        15 |          20 | 1131000.00 |      0.00 |
++-------------+-----------+-------------+------------+-----------+
