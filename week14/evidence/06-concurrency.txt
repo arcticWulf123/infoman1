@@ -1,0 +1,35 @@
+INFOMAN1 Week 14 - concurrency: two raises submitted at the same moment
+Application: http://localhost:8081/api/employees/7/salary-changes  (webdev2 branch week14)
+Database: infoman1_week14_check
+
+Risk: without a lock both requests read 57150.00, both compute 57250.00, the
+later write wins and one +100.00 raise disappears. Control: the service opens
+the transaction with SELECT ... FOR UPDATE (PESSIMISTIC_WRITE), so the second
+request waits and then reads the first request's committed value.
+
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  7 |      57150.00 |           1 |     57150.00 |  0.00 |
++----+---------------+-------------+--------------+-------+
+
+== Two parallel POSTs, +100.00 each ==
+  request A -> 201 {"id":21,"employeeId":7,"amountChange":100.00,"reason":"RAISE","changedAt":"2026-12-08T03:27:05.130974900Z","currentSalary":57250.00}
+  request B -> 201 {"id":22,"employeeId":7,"amountChange":100.00,"reason":"RAISE","changedAt":"2026-12-08T03:27:05.318006200Z","currentSalary":57350.00}
+
+== AFTER ==
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  7 |      57350.00 |           3 |     57350.00 |  0.00 |
++----+---------------+-------------+--------------+-------+
+
+Expected: 57350.00 (57150.00 + 100 + 100), 3 ledger rows, drift 0.00.
+A lost update would show 57250.00 with 3 ledger rows and drift 100.00.
+
+Restore the disposable database from week13/seed.sql:
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  7 |      57150.00 |           1 |     57150.00 |  0.00 |
++----+---------------+-------------+--------------+-------+

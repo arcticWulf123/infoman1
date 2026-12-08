@@ -1,0 +1,54 @@
+INFOMAN1 Week 14 - successful application workflow (two records commit together)
+Application: http://localhost:8081/api/employees/5/salary-changes  (webdev2 branch week14)
+Database: infoman1_week14_check
+
+Workflow: one @Transactional service method writes employee.salary AND appends
+one salary_changes row. Both writes share one transaction.
+
+Baseline: the disposable database was reloaded from week13/seed.sql immediately
+before this run, so employee 5 is exactly as seeded.
+
+== BEFORE - read through a separate mysql connection ==
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  5 |      43650.00 |           1 |     43650.00 |  0.00 |
++----+---------------+-------------+--------------+-------+
+
+Ledger rows for employee 5 before:
++----+-------------+---------------+--------+----------------------------+
+| id | employee_id | amount_change | reason | changed_at                 |
++----+-------------+---------------+--------+----------------------------+
+|  5 |           5 |      43650.00 | HIRE   | 2025-12-28 09:00:00.000000 |
++----+-------------+---------------+--------+----------------------------+
+
+== OPERATION: POST /api/employees/5/salary-changes ==
+  body: {"amountChange":1000.00,"reason":"RAISE"}
+  -> HTTP 201
+  <- {"id":21,"employeeId":5,"amountChange":1000.00,"reason":"RAISE","changedAt":"2026-12-08T03:26:58.820761800Z","currentSalary":44650.00}
+
+== AFTER - same separate connection, no cache involved ==
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  5 |      44650.00 |           2 |     44650.00 |  0.00 |
++----+---------------+-------------+--------------+-------+
+
+Ledger rows after (a new RAISE row explains the +1000.00):
++----+-------------+---------------+--------+----------------------------+
+| id | employee_id | amount_change | reason | changed_at                 |
++----+-------------+---------------+--------+----------------------------+
+|  5 |           5 |      43650.00 | HIRE   | 2025-12-28 09:00:00.000000 |
+| 21 |           5 |       1000.00 | RAISE  | 2026-12-08 03:26:58.820762 |
++----+-------------+---------------+--------+----------------------------+
+
+== AFTER - the API reads the committed result ==
+  GET /api/employees/5 -> HTTP 200
+  <- {"id":5,"empCode":"E4931","firstName":"Anna","lastName":"Cruz","fullName":"Anna Cruz","jobTitle":"Recruiter","salary":44650.00,"hireDate":"2025-12-28","status":"ACTIVE","departmentId":3,"departmentName":"HR"}
+
+== Integrity check across the whole table ==
++----------------------+
+| employees_with_drift |
++----------------------+
+|                    0 |
++----------------------+

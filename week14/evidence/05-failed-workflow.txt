@@ -1,0 +1,94 @@
+INFOMAN1 Week 14 - forced failure AFTER the first write (no partial persistence)
+Application: http://localhost:8081/api/employees/9/salary-changes  (webdev2 branch week14)
+Database: infoman1_week14_check (disposable)
+
+How the failure is forced: a temporary BEFORE UPDATE trigger on employee raises
+SQLSTATE 45000 when the new salary exceeds 190000.00. Hibernate flushes the
+ledger INSERT first, so the first write succeeds and the second write fails.
+The trigger exists only for this experiment and is dropped afterwards.
+
+Subject: employee 9, salary 153650.00, 2 ledger rows. A +50000.00 raise
+passes the service validation but crosses the trigger threshold (203650.00).
+
+== BEFORE ==
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  9 |     153650.00 |           2 |    153650.00 |  0.00 |
++----+---------------+-------------+--------------+-------+
+
+== SETUP: temporary trigger installed ==
++-------------------------+--------------------+--------------------+---------------+
+| TRIGGER_NAME            | EVENT_MANIPULATION | EVENT_OBJECT_TABLE | ACTION_TIMING |
++-------------------------+--------------------+--------------------+---------------+
+| trg_week14_demo_failure | UPDATE             | employee           | BEFORE        |
++-------------------------+--------------------+--------------------+---------------+
+
+== OPERATION: POST /api/employees/9/salary-changes ==
+  body: {"amountChange":50000.00,"reason":"BONUS"}
+  -> HTTP 500
+  <- {"status":500,"message":"An unexpected error occurred","errors":null,"timestamp":"2026-12-08T03:27:00.466046600Z"}
+
+== What MySQL actually executed (general log, chronological) ==
++----------------------------+--------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| event_time                 | command_type | argument                                                                                                                                                                                                                                                 |
++----------------------------+--------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| 2026-12-08 11:27:00.053763 | Query        | CREATE TRIGGER trg_week14_demo_failure
+BEFORE UPDATE ON employee
+FOR EACH ROW
+BEGIN
+  IF NEW.salary > 190000.00 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'week14 demo: forced failure after the ledger row was inserted';
+  END IF;
+END |
+| 2026-12-08 11:27:00.409092 | Query        | select e1_0.id,e1_0.department_id,e1_0.emp_code,e1_0.first_name,e1_0.hire_date,e1_0.job_title,e1_0.last_name,e1_0.salary,e1_0.status from employee e1_0 where e1_0.id=9 for update of e1_0                                                               |
+| 2026-12-08 11:27:00.427558 | Query        | insert into salary_changes (amount_change,changed_at,employee_id,reason) values (50000.00,'2026-12-08 03:27:00.420235',9,'BONUS')                                                                                                                        |
+| 2026-12-08 11:27:00.436901 | Query        | update employee set department_id=4,emp_code='E8367',first_name='Ana',hire_date='2024-08-15',job_title='Finance Manager',last_name='Gomez',salary=203650.00,status='ACTIVE' where id=9                                                                   |
++----------------------------+--------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+Read the order: the INSERT on salary_changes is sent first, then the UPDATE on
+employee raises the error, then the driver rolls the transaction back.
+
+== SETUP: trigger dropped ==
++--------------------+
+| remaining_triggers |
++--------------------+
+|                  0 |
++--------------------+
+
+== AFTER - the failed workflow left no partial change ==
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  9 |     153650.00 |           2 |    153650.00 |  0.00 |
++----+---------------+-------------+--------------+-------+
+
+Table-wide integrity check: no drift anywhere
++----------------------+
+| employees_with_drift |
++----------------------+
+|                    0 |
++----------------------+
+
+== CONTROL: the same request succeeds once the trigger is gone ==
+  -> HTTP 201
+  <- {"id":23,"employeeId":9,"amountChange":50000.00,"reason":"BONUS","changedAt":"2026-12-08T03:27:01.808958500Z","currentSalary":203650.00}
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  9 |     203650.00 |           3 |    203650.00 |  0.00 |
++----+---------------+-------------+--------------+-------+
+
+The only change between the two attempts is the trigger, so the failure was
+caused by the second write, not by the request being invalid.
+
+Restore the disposable database from week13/seed.sql (no destructive deletes):
++----+---------------+-------------+--------------+-------+
+| id | cached_salary | ledger_rows | ledger_total | drift |
++----+---------------+-------------+--------------+-------+
+|  9 |     153650.00 |           2 |    153650.00 |  0.00 |
++----+---------------+-------------+--------------+-------+
+
+Employee 9 is back to the seeded 153650.00 with both seeded ledger rows, so the
+experiment can be repeated from the same starting point.

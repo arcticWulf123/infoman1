@@ -1,0 +1,87 @@
+INFOMAN1 Week 14 - CRUD for resource 2: department
+Application: http://localhost:8081 (webdev2 branch week14)
+Database: infoman1_week14_check
+
+== BEFORE ==
++-------------+
+| departments |
++-------------+
+|           7 |
++-------------+
+
+== CREATE: POST /api/departments ==
+  POST /api/departments
+  body: {"name":"Analytics"}
+  -> HTTP 201
+  <- {"id":8,"name":"Analytics"}
+
+   SQL check
++----+-----------+
+| id | name      |
++----+-----------+
+|  8 | Analytics |
++----+-----------+
+
+== UPDATE: PUT /api/departments/8 ==
+  PUT /api/departments/8
+  body: {"name":"Data Analytics"}
+  -> HTTP 200
+  <- {"id":8,"name":"Data Analytics"}
+
+   SQL check
++----+----------------+
+| id | name           |
++----+----------------+
+|  8 | Data Analytics |
++----+----------------+
+
+== INVALID: duplicate unique value (department 'Sales' already exists) ==
+  POST /api/departments
+  body: {"name":"Sales"}
+  -> HTTP 409
+  <- {"status":409,"message":"Duplicate value: a department with that name or an employee with that code already exists","errors":null,"timestamp":"2026-12-08T03:26:56.059686300Z"}
+
++-------------------------+
+| departments_named_Sales |
++-------------------------+
+|                       1 |
++-------------------------+
+
+== INVALID: blank required field ==
+  POST /api/departments
+  body: {"name":""}
+  -> HTTP 400
+  <- {"status":400,"message":"Validation failed","errors":[{"field":"name","message":"name is required"}],"timestamp":"2026-12-08T03:26:56.288322800Z"}
+
+== INVALID: missing record id ==
+  GET /api/departments/999999
+  -> HTTP 404
+  <- {"status":404,"message":"Department not found with id: 999999","errors":null,"timestamp":"2026-12-08T03:26:56.311937Z"}
+
+== DELETE BLOCKED: department 2 (Sales) still has employees ==
+  DELETE /api/departments/2
+  -> HTTP 409
+  <- {"status":409,"message":"Department 2 still has employees and cannot be deleted","errors":null,"timestamp":"2026-12-08T03:26:56.329476Z"}
+
++----+-------+-----------+
+| id | name  | employees |
++----+-------+-----------+
+|  2 | Sales |         3 |
++----+-------+-----------+
+
+== DELETE ALLOWED: department 8 has no employees ==
+  DELETE /api/departments/8
+  -> HTTP 204
+  <- 
+
+   SQL check: row gone, count back to 7
++-------------------------------+
+| rows_with_name_Data_Analytics |
++-------------------------------+
+|                             0 |
++-------------------------------+
++-------------+
+| departments |
++-------------+
+|           7 |
++-------------+

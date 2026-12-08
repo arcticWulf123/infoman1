@@ -1,0 +1,116 @@
+INFOMAN1 Week 14 - CRUD for resource 1: employee
+Application: http://localhost:8081 (webdev2 branch week14, Spring Boot at branch root)
+Database: infoman1_week14_check (disposable rebuild of week13/schema.sql + seed.sql + views.sql)
+
+== BEFORE: the four columns we will watch ==
++-----------+-------------+------------+-----------+
+| employees | ledger_rows | payroll    | max_drift |
++-----------+-------------+------------+-----------+
+|        15 |          20 | 1131000.00 |      0.00 |
++-----------+-------------+------------+-----------+
+
+== CREATE: form values -> POST /api/employees ==
+  POST /api/employees
+  body: {"empCode":"Z9001","firstName":"Casey","lastName":"Tester","jobTitle":"QA Tester","salary":2500.00,"hireDate":"2024-03-01","status":"ACTIVE","departmentId":1}
+  -> HTTP 201
+  <- {"id":16,"empCode":"Z9001","firstName":"Casey","lastName":"Tester","fullName":"Casey Tester","jobTitle":"QA Tester","salary":2500.00,"hireDate":"2024-03-01","status":"ACTIVE","departmentId":1,"departmentName":"IT"}
+
+   SQL check: the row and its opening HIRE ledger row both exist
++------+----------+------------+-----------+-----------+---------+------------+--------+---------------+-------------+
+| id   | emp_code | first_name | last_name | job_title | salary  | hire_date  | status | department_id | ledger_rows |
++------+----------+------------+-----------+-----------+---------+------------+--------+---------------+-------------+
+|   16 | Z9001    | Casey      | Tester    | QA Tester | 2500.00 | 2024-03-01 | ACTIVE |             1 |           1 |
++------+----------+------------+-----------+-----------+---------+------------+--------+---------------+-------------+
+
+== READ AFTER CREATE: GET /api/employees/16 (a page reload repeats this) ==
+  GET /api/employees/16
+  -> HTTP 200
+  <- {"id":16,"empCode":"Z9001","firstName":"Casey","lastName":"Tester","fullName":"Casey Tester","jobTitle":"QA Tester","salary":2500.00,"hireDate":"2024-03-01","status":"ACTIVE","departmentId":1,"departmentName":"IT"}
+
+== UPDATE: PUT /api/employees/16 (body has no salary field - money only moves through the ledger) ==
+  PUT /api/employees/16
+  body: {"empCode":"Z9001","firstName":"Casey","lastName":"Tester","jobTitle":"Senior QA Tester","hireDate":"2024-03-01","status":"ON_LEAVE","departmentId":1}
+  -> HTTP 200
+  <- {"id":16,"empCode":"Z9001","firstName":"Casey","lastName":"Tester","fullName":"Casey Tester","jobTitle":"Senior QA Tester","salary":2500.00,"hireDate":"2024-03-01","status":"ON_LEAVE","departmentId":1,"departmentName":"IT"}
+
+   SQL check: job_title and status changed, salary untouched
++----+----------+------------------+---------+----------+
+| id | emp_code | job_title        | salary  | status   |
++----+----------+------------------+---------+----------+
+| 16 | Z9001    | Senior QA Tester | 2500.00 | ON_LEAVE |
++----+----------+------------------+---------+----------+
+
+== INVALID: duplicate unique value (empCode Z9001 already exists) ==
+  POST /api/employees
+  body: {"empCode":"Z9001","firstName":"Second","lastName":"Casey","jobTitle":"Tester","salary":1000.00,"hireDate":"2024-04-01","status":"ACTIVE","departmentId":1}
+  -> HTTP 409
+  <- {"status":409,"message":"Duplicate value: a department with that name or an employee with that code already exists","errors":null,"timestamp":"2026-12-08T03:26:53.864568100Z"}
+
+   SQL check: still exactly one employee with Z9001
++-----------------+
+| rows_with_Z9001 |
++-----------------+
+|               1 |
++-----------------+
+
+== INVALID: blank required field (firstName) ==
+  POST /api/employees
+  body: {"empCode":"Z9002","firstName":"","lastName":"Blank","jobTitle":"Tester","salary":1000.00,"hireDate":"2024-04-01","status":"ACTIVE","departmentId":1}
+  -> HTTP 400
+  <- {"status":400,"message":"Validation failed","errors":[{"field":"firstName","message":"firstName is required"}],"timestamp":"2026-12-08T03:26:54.200524500Z"}
+
+== INVALID: departmentId 999 does not exist (no such department) ==
+  POST /api/employees
+  body: {"empCode":"Z9003","firstName":"Bad","lastName":"Department","jobTitle":"Tester","salary":1000.00,"hireDate":"2024-04-01","status":"ACTIVE","departmentId":999}
+  -> HTTP 404
+  <- {"status":404,"message":"Department not found with id: 999","errors":null,"timestamp":"2026-12-08T03:26:54.220600700Z"}
+
+   SQL check: no Z9003 row was created
++-----------------+
+| rows_with_Z9003 |
++-----------------+
+|               0 |
++-----------------+
+
+== INVALID: missing record id ==
+  GET /api/employees/999999
+  -> HTTP 404
+  <- {"status":404,"message":"Employee not found with id: 999999","errors":null,"timestamp":"2026-12-08T03:26:54.330171600Z"}
+
+  DELETE /api/employees/999999
+  -> HTTP 404
+  <- {"status":404,"message":"Employee not found with id: 999999","errors":null,"timestamp":"2026-12-08T03:26:54.344238300Z"}
+
+== DELETE BLOCKED: employee 9 has ledger history after hiring ==
+  DELETE /api/employees/9
+  -> HTTP 409
+  <- {"status":409,"message":"Employee 9 has salary history after hiring and cannot be deleted","errors":null,"timestamp":"2026-12-08T03:26:54.360335800Z"}
+
+   SQL check: employee 9 still exists
++----+----------+-----------+
+| id | emp_code | salary    |
++----+----------+-----------+
+|  9 | E8367    | 153650.00 |
++----+----------+-----------+
+
+== DELETE ALLOWED: employee 16 has only the opening HIRE row ==
+  DELETE /api/employees/16
+  -> HTTP 204
+  <- 
+
+   SQL check: employee and its HIRE ledger row are gone, counts back to the baseline
++-----------------+
+| rows_with_Z9001 |
++-----------------+
+|               0 |
++-----------------+
++--------------------+
+| ledger_rows_for_16 |
++--------------------+
+|                  0 |
++--------------------+
++-----------+-------------+------------+-----------+
+| employees | ledger_rows | payroll    | max_drift |
++-----------+-------------+------------+-----------+
+|        15 |          20 | 1131000.00 |      0.00 |
++-----------+-------------+------------+-----------+

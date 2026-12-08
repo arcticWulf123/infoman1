@@ -1,0 +1,69 @@
+INFOMAN1 Week 14 - the application-level transaction boundary (source)
+Repository: https://github.com/arcticWulf123/webdev2/tree/week14
+
+Call chain for POST /api/employees/{id}/salary-changes:
+  EmployeeController.addSalaryChange   @PostMapping, returns 201
+    -> EmployeeService.applySalaryChange @Transactional  (proxy entry point)
+      -> EmployeeRepository.findByIdForUpdate  @Lock(PESSIMISTIC_WRITE)
+      -> employee.setSalary(next)              write 1 (dirty checking)
+      -> SalaryChangeRepository.save(...)      write 2 (new ledger row)
+      -> return; proxy commits both writes, or rolls both back on a runtime exception
+
+== EmployeeService.applySalaryChange (lines 136-170) ==
+    /**
+     * The atomic two-record workflow: update the cached salary on the employee
+     * and append the ledger row that explains it. Both writes share one
+     * transaction, so a failure between them leaves neither applied.
+     */
+    @Transactional
+    public SalaryChangeResponseDTO applySalaryChange(Long employeeId, SalaryChangeRequestDTO request) {
+        // Row lock, not a plain read: two managers submitting at once would
+        // otherwise both read the old salary and the later write would win,
+        // while both ledger rows survive and `drift` turns non-zero.
+        Employee employee = getEmployeeForUpdate(employeeId);
+
+        if (request.reason() == SalaryChangeReason.HIRE) {
+            throw new InvalidSalaryChangeException(
+                    "HIRE is recorded automatically when the employee is created and cannot be posted");
+        }
+
+        BigDecimal amount = request.amountChange();
+        if (amount.signum() == 0) {
+            throw new InvalidSalaryChangeException("amountChange must not be zero");
+        }
+
+        BigDecimal nextSalary = employee.getSalary().add(amount);
+        if (nextSalary.signum() < 0) {
+            throw new SalaryConflictException(
+                    "Salary would drop below 0. Current salary is " + employee.getSalary());
+        }
+
+        employee.setSalary(nextSalary);
+
+        SalaryChange saved = salaryChangeRepository.save(
+                new SalaryChange(employee, amount, request.reason()));
+
+        return toResponse(saved, nextSalary);
+    }
+
+== EmployeeRepository.findByIdForUpdate (lines 33-41) ==
+     * leaving the ledger and the cached total out of step.
+     *
+     * Plain reads deliberately do not use this method: a lock on every list
+     * and detail request would serialize the whole application for no benefit.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Employee e where e.id = :id")
+    Optional<Employee> findByIdForUpdate(@Param("id") Long id);
+}
+
+Why the traps in the guide do not apply here:
+  - The annotated method is called from another bean (the controller), so the
+    call passes through Spring's proxy. It is not a self-invocation.
+  - No exception is caught and swallowed inside the method: service exceptions
+    are unchecked and propagate, so Spring marks the transaction rollback-only.
+  - Both repository calls run inside the one method and therefore inside the
+    one transaction and the one JDBC connection Hibernate checked out.
+  - The employee row is locked before the reads that decide the new salary, so
+    concurrent requests serialize instead of overwriting each other.
+  - No DDL runs inside the transaction, so no implicit commit can split it.
