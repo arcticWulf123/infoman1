@@ -10,15 +10,17 @@ Submission link: <https://github.com/arcticWulf123/infoman1/tree/main/week15>
 | `checkpoint.md` | this file |
 | `evidence/` | identity output, runtime CRUD, denials, diagnosis, report drill, revoke/restore, final state |
 
-The application under test is the WEBDEV2 final project, branch `week14`:
-<https://github.com/arcticWulf123/webdev2/tree/week14>, commit `b7ce950`. Spring Boot is at
+The application under test is the WEBDEV2 final project, branch `week15`:
+<https://github.com/arcticWulf123/webdev2/tree/week15>, commit `ab67e72`. Spring Boot is at
 that branch root (`pom.xml`, `src/main/java/com/midterm/`, `src/main/resources/static/`);
 the frontend is served by the same application. Nothing is copied into this repository.
 
-> The guide expects a dual-course submission to link the WEBDEV2 `week15` branch. That
-> branch does not exist yet (WEBDEV2 Week 15 is the next deliverable). This week's work is
-> database-side and independent of it; the link will be updated after that branch is built.
-> The evidence would be identical because the same controllers and repositories are used.
+> Week 15 of WEBDEV2 also adds an application-level login (`auth_user`). This week's
+> grants cover the three domain tables and the report view; the application users table
+> and its `SELECT`-only grant are in WEBDEV2 `docs/week15/schema_security.sql`. Applying
+> that file after `access_control.sql` completes the runtime setup. The database
+> privilege evidence in this folder is unaffected: the `hr_app` identity, its DML grants
+> and its lack of DDL are the same at both branches.
 
 ---
 
@@ -32,7 +34,7 @@ This week **continues** the same domain; it does not replace it.
 | `week13/seed.sql` | deterministic baseline: 7 departments, 15 employees, 20 ledger rows |
 | `week13/views.sql` | `v_employee_salary`, the one object the report account may read |
 | `week14/transactions.sql` | the create/delete and salary workflows whose privileges are being scoped |
-| WEBDEV2 `week14` branch | the application layer that connects as `hr_app` |
+| WEBDEV2 `week15` branch | the application layer that connects as `hr_app` |
 
 **New migration: none.** No table was created, altered or dropped. Week 15 changes access
 rights, not structure. That is deliberate: the runtime account has no DDL privilege, so
@@ -226,8 +228,11 @@ code.
 
 ## 9. Known issues and limitations
 
-1. **Branch relink pending.** The checkpoint links `webdev2/tree/week14`. WEBDEV2 Week 15
-   (login, hashed passwords, roles) is the next deliverable; relink to `week15` afterwards.
+1. **One extra table grant on the WEBDEV2 `week15` branch.** The application reads
+   `auth_user` at login. Apply WEBDEV2 `docs/week15/schema_security.sql` after
+   `access_control.sql`; otherwise login fails while every domain-table privilege above
+   still works. The grant is `SELECT` only, so the runtime account still cannot create
+   or promote users.
 2. **A missing privilege surfaces as `500`.** The generic handler is safe (no SQL details
    in the response) but operationally noisy. Mapping `1142` to a logged `403` would shorten
    diagnosis without exposing internals.
@@ -238,8 +243,9 @@ code.
    a deployed database needs TLS and network isolation. Host scoping is already `localhost`.
 5. **Password rotation is manual.** Re-running `access_control.sql` resets both passwords
    from the local copy; there is no scheduled rotation.
-6. **No application-level users yet.** This week separates database identities. Person-level
-   roles are a separate layer and are not replaced by grants.
+6. **Application-level users are separate.** WEBDEV2 `week15` adds `reader` and
+   `manager` logins; person-level roles are a different layer from database
+   identities and are not replaced by grants.
 7. **`USAGE ON *.*` appears for both accounts.** It is the default account marker and grants
    nothing; it is not a finding.
 
@@ -259,6 +265,7 @@ code.
 | Pointed the app at `hr_app` via environment variables | remove `root` from the runtime path |
 | Documented the `1142` diagnosis and the revoke/restore drill | show the failure mode and the verification, not just the happy path |
 | No schema migration | F3 changes access, not structure |
+| Relinked to WEBDEV2 `week15` and documented the `auth_user` grant | dual-course submission must point at the week 15 application |
 
 ---
 
@@ -270,6 +277,6 @@ code.
 - [x] `evidence/01`…`07` — every required proof, from correctly identified sessions
 - [x] No secrets in the repository, evidence, or application source
 - [x] Database left at the Week 13 baseline; app stopped
-- [ ] Commit and push to `main`
+- [x] Commit and push to `main`
 - [ ] Submit `.../tree/main/week15` to **both** Moodle assignments
-- [ ] Relink to the WEBDEV2 `week15` branch when it exists
+- [x] Relink to the WEBDEV2 `week15` branch (branch built and pushed)
