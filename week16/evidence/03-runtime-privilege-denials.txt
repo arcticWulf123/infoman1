@@ -1,0 +1,41 @@
+========================================================================
+INFOMAN1 Week 16 - Evidence 03: runtime account is denied
+========================================================================
+Session : webdev2_test@localhost on webdev2_week16_test (a fresh connection)
+
+The session first proves it is valid, then attempts operations outside its
+grants. Each must fail; the valid read after each attempt shows the
+connection itself is healthy, so the refusals are about privileges.
+
+--- valid read (control) ---
+  SQL    : SELECT COUNT(*) AS employees FROM employee;
+  result : +-----------+
+           | employees |
+           +-----------+
+           |         9 |
+           +-----------+
+
+--- SELECT on the report view ---
+  SQL    : SELECT COUNT(*) FROM v_employee_salary;
+  result : ERROR 1142 (42000) at line 1: SELECT command denied to user 'webdev2_test'@'localhost' for table 'v_employee_salary'
+
+--- CREATE TABLE ---
+  SQL    : CREATE TABLE should_not_exist (id INT);
+  result : ERROR 1142 (42000) at line 1: CREATE command denied to user 'webdev2_test'@'localhost' for table 'should_not_exist'
+
+--- ALTER TABLE ---
+  SQL    : ALTER TABLE employee ADD COLUMN probe_flag INT;
+  result : ERROR 1142 (42000) at line 1: ALTER command denied to user 'webdev2_test'@'localhost' for table 'employee'
+
+--- UPDATE the append-only ledger ---
+  SQL    : UPDATE salary_changes SET amount_change = amount_change WHERE id = 1;
+  result : ERROR 1142 (42000) at line 1: UPDATE command denied to user 'webdev2_test'@'localhost' for table 'salary_changes'
+
+--- valid read (still healthy) ---
+  SQL    : SELECT COUNT(*) AS employees FROM employee;
+  result : +-----------+
+           | employees |
+           +-----------+
+           |         9 |
+           +-----------+
+

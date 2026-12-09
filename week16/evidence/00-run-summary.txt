@@ -1,0 +1,64 @@
+========================================================================
+INFOMAN1 Week 16 - verification summary
+========================================================================
+Run at      : 2026-12-09 20:01:38 +08:00
+Test DB     : webdev2_week16_test (disposable)
+Live DB     : infoman1_week8 (read-only cross-check)
+Result      : 41 / 41 checks passed
+
+ID    Result  Case
+----  ------  ------------------------------------------------------------
+B0    PASS    seed baseline: departments|employees|ledger|payroll
+C1    PASS    valid create committed the employee and its HIRE row
+C3    PASS    the raise moved the cached salary and appended exactly one row
+C4    PASS    the deleted candidate has no rows left
+C7    PASS    the duplicate code left exactly the seed row
+C9    PASS    the FK protected employee 1 from deletion
+C12   PASS    after rollback neither table kept the failed employee
+C5    PASS    missing required salary is rejected
+C6a   PASS    invalid status is rejected by the CHECK
+C6b   PASS    invalid ledger reason is rejected by the CHECK
+C7e   PASS    duplicate emp_code is rejected by the unique key
+C8    PASS    missing department is rejected by the FK
+C9e   PASS    parent delete is rejected by the FK
+C12e  PASS    the trigger rejects the forced ledger row
+C12t  PASS    the trigger saw the employee row before failing
+C-state PASS    state after the runtime cases
+C2    PASS    whole-view totals after the commit
+C2b   PASS    the new employee reads back correctly through the join
+C2c   PASS    the empty department returns zero view rows
+P-SELECT on the report view PASS    runtime denied: SELECT on the report view
+P-CREATE TABLE PASS    runtime denied: CREATE TABLE
+P-ALTER TABLE PASS    runtime denied: ALTER TABLE
+P-UPDATE the append-only ledger PASS    runtime denied: UPDATE the append-only ledger
+R-SELECT on employee PASS    report denied: SELECT on employee
+R-SELECT on salary_changes PASS    report denied: SELECT on salary_changes
+R-INSERT into department PASS    report denied: INSERT into department
+C15   PASS    real database: view totals reconcile
+C15b  PASS    real database: employee 2 hand-checked (126050 + 5000)
+C15c  PASS    real database: base counts
+X0    PASS    demo history rows for the index measurement
+X1    PASS    before the migration the plan sorts with a filesort
+X2    PASS    the composite index exists with the right column order
+X3    PASS    after the migration the plan uses the composite index
+X3a   PASS    after the migration the plan uses a backward index scan
+X3b   PASS    after the migration there is no filesort
+F1    PASS    the seed is restored after cleanup
+F2    PASS    the view is back to eight rows with no drift
+C18   PASS    the 500 path rolled back and wrote nothing
+C18b  PASS    the API reports a duplicate as 409 (contrast)
+C18c  PASS    the API reports the trigger failure as a generic 500
+C18d  PASS    MySQL gave the specific reason the API hid
+
+Evidence files:
+  00-run-summary.txt  (this file)
+  01-runtime-cases.txt  (8589 bytes)
+  02-report-view-after-commit.txt  (2329 bytes)
+  03-runtime-privilege-denials.txt  (1777 bytes)
+  04-report-privilege-denials.txt  (1377 bytes)
+  05-real-database-report.txt  (2188 bytes)
+  06-explain-before-index.txt  (4575 bytes)
+  07-migration-applied.txt  (2251 bytes)
+  08-explain-after-index.txt  (2927 bytes)
+  09-cross-layer-500.txt  (2002 bytes)
+  10-final-state.txt  (1154 bytes)

@@ -1,0 +1,17 @@
+========================================================================
+INFOMAN1 Week 16 - Evidence 07: the migration applied
+========================================================================
+Applied  : week16/migration_add_salary_changes_employee_changed_at.sql
+Run as   : root (a DBA/CI step; the application never alters the schema)
+Change   : ADD INDEX idx_salary_changes_employee_changed (employee_id, changed_at)
+========================================================================
+
++----------------+------------+-------------------------------------+--------------+-------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| Table          | Non_unique | Key_name                            | Seq_in_index | Column_name | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Visible | Expression |
++----------------+------------+-------------------------------------+--------------+-------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+| salary_changes |          0 | PRIMARY                             |            1 | id          | A         |       20202 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| salary_changes |          1 | idx_salary_changes_employee         |            1 | employee_id | A         |          10 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| salary_changes |          1 | idx_salary_changes_employee_changed |            1 | employee_id | A         |          10 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
+| salary_changes |          1 | idx_salary_changes_employee_changed |            2 | changed_at  | A         |       20014 |     NULL |   NULL |      | BTREE      |         |               | YES     | NULL       |
++----------------+------------+-------------------------------------+--------------+-------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+------------+
+ERROR at line 2: Unknown command '\G'.

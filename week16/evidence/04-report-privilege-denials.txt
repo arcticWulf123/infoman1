@@ -1,0 +1,33 @@
+========================================================================
+INFOMAN1 Week 16 - Evidence 04: report account is denied
+========================================================================
+Session : webdev2_report@localhost on webdev2_week16_test (SELECT on the view only)
+
+--- valid read of the view (control) ---
+  SQL    : SELECT COUNT(*) AS view_rows FROM v_employee_salary;
+  result : +-----------+
+           | view_rows |
+           +-----------+
+           |         9 |
+           +-----------+
+
+--- SELECT on employee ---
+  SQL    : SELECT COUNT(*) FROM employee;
+  result : ERROR 1142 (42000) at line 1: SELECT command denied to user 'webdev2_report'@'localhost' for table 'employee'
+
+--- SELECT on salary_changes ---
+  SQL    : SELECT COUNT(*) FROM salary_changes;
+  result : ERROR 1142 (42000) at line 1: SELECT command denied to user 'webdev2_report'@'localhost' for table 'salary_changes'
+
+--- INSERT into department ---
+  SQL    : INSERT INTO department (name) VALUES ('Report write');
+  result : ERROR 1142 (42000) at line 1: INSERT command denied to user 'webdev2_report'@'localhost' for table 'department'
+
+--- valid read of the view (still healthy) ---
+  SQL    : SELECT COUNT(*) AS view_rows FROM v_employee_salary;
+  result : +-----------+
+           | view_rows |
+           +-----------+
+           |         9 |
+           +-----------+
+

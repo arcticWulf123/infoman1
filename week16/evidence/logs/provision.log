@@ -1,0 +1,51 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.1)
+
+2026-12-09T20:01:06.311+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.midterm.MainApplication              : Starting MainApplication v0.0.1-SNAPSHOT using Java 26.0.1 with PID 18356 (C:\Users\User\webdev2\target\taskmanager-0.0.1-SNAPSHOT.jar started by User in C:\Users\User\webdev2)
+2026-12-09T20:01:06.319+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.midterm.MainApplication              : The following 1 profile is active: "provision"
+2026-12-09T20:01:07.715+08:00  INFO 18356 --- [finals-hr-catalog] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-09T20:01:07.800+08:00  INFO 18356 --- [finals-hr-catalog] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 69 ms. Found 4 JPA repository interfaces.
+2026-12-09T20:01:09.000+08:00  INFO 18356 --- [finals-hr-catalog] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-12-09T20:01:09.067+08:00  INFO 18356 --- [finals-hr-catalog] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-09T20:01:09.091+08:00  INFO 18356 --- [finals-hr-catalog] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-12-09T20:01:09.198+08:00  INFO 18356 --- [finals-hr-catalog] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 2792 ms
+2026-12-09T20:01:09.551+08:00  INFO 18356 --- [finals-hr-catalog] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-09T20:01:09.681+08:00  INFO 18356 --- [finals-hr-catalog] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.5.Final
+2026-12-09T20:01:10.474+08:00  INFO 18356 --- [finals-hr-catalog] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-09T20:01:10.551+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-09T20:01:10.805+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@61d09475
+2026-12-09T20:01:10.808+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-09T20:01:10.932+08:00  INFO 18356 --- [finals-hr-catalog] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:mysql://127.0.0.1:3307/webdev2_week16_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC]
+	Database driver: MySQL Connector/J
+	Database dialect: MySQLDialect
+	Database version: 9.7.2
+	Default catalog/schema: webdev2_week16_test/undefined
+	Autocommit mode: undefined/unknown
+	Isolation level: REPEATABLE_READ [default REPEATABLE_READ]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-09T20:01:12.281+08:00  INFO 18356 --- [finals-hr-catalog] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-09T20:01:12.299+08:00  INFO 18356 --- [finals-hr-catalog] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-09T20:01:12.511+08:00  INFO 18356 --- [finals-hr-catalog] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-09T20:01:12.796+08:00  INFO 18356 --- [finals-hr-catalog] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name appUserDetailsService
+2026-12-09T20:01:14.244+08:00  INFO 18356 --- [finals-hr-catalog] [           main] o.s.b.w.a.WelcomePageHandlerMapping      : Adding welcome page: class path resource [static/index.html]
+2026-12-09T20:01:14.886+08:00  INFO 18356 --- [finals-hr-catalog] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+2026-12-09T20:01:14.912+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.midterm.MainApplication              : Started MainApplication in 9.355 seconds (process running for 10.233)
+2026-12-09T20:01:15.418+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.midterm.security.UserProvisioner     : Provisioned user 'reader' with role READER (hash prefix $2a$)
+2026-12-09T20:01:15.504+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.midterm.security.UserProvisioner     : Provisioned user 'manager' with role MANAGER (hash prefix $2a$)
+2026-12-09T20:01:15.505+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.midterm.security.UserProvisioner     : Provisioning finished. Shutting down.
+2026-12-09T20:01:15.511+08:00  INFO 18356 --- [finals-hr-catalog] [           main] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
+2026-12-09T20:01:15.521+08:00  INFO 18356 --- [finals-hr-catalog] [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete
+2026-12-09T20:01:15.528+08:00  INFO 18356 --- [finals-hr-catalog] [           main] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-09T20:01:15.532+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-12-09T20:01:15.542+08:00  INFO 18356 --- [finals-hr-catalog] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.

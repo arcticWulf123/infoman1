@@ -1,0 +1,33 @@
+========================================================================
+INFOMAN1 Week 16 - Evidence 09: cross-layer failure (D19)
+========================================================================
+Layers: HTTP client -> Spring controller/service -> Hibernate/JDBC -> MySQL
+Test   : the same trigger that proves rollback in case C12.
+========================================================================
+
+1. The API request and its response
+   POST /api/employees  (manager session, valid CSRF)
+   body: {     "hireDate":  "2024-01-01",     "firstName":  "Trigger",     "salary":  999999.99,     "departmentId":  1,     "empCode":  "TRG01",     "status":  "ACTIVE",     "lastName":  "Probe",     "jobTitle":  "Tester" }
+   -> HTTP 500
+   <- {"status":500,"message":"An unexpected error occurred","errors":null,"timestamp":"2026-12-09T12:01:36.596937800Z"}
+
+2. A real integrity error through the same API (contrast)
+   POST /api/employees  (empCode E1001, duplicate of the seed)
+   -> HTTP 409
+   <- {"status":409,"message":"Duplicate value: a department with that name or an employee with that code already exists","errors":null,"timestamp":"2026-12-09T12:01:36.637154600Z"}
+
+3. The same failure directly in MySQL as webdev2_test
+   (the specific reason the API did not show)
+ERROR 1644 (45000) at line 6: week16 forced failure after employee insert; employee_rows=1
+
+4. Database state after both failures
+   (rows for TRG01/TRG02 | employees | ledger rows)
+   0|8|11
+
+Reading: MySQL names the failed constraint and even reports the row count it
+could see inside the open transaction (employee_rows=1). Spring maps the
+integrity family (duplicate, FK, CHECK) to 409, but SQLSTATE 45000 from a
+user-defined SIGNAL is not a DataIntegrityViolationException, so it reaches
+the catch-all handler and becomes a generic 500. The transaction boundary is
+correct - nothing was written - but the API contract loses the diagnosis.
+========================================================================
