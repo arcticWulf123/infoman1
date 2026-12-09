@@ -20,7 +20,9 @@ Submission link: <https://github.com/arcticWulf123/infoman1/tree/main/week16>
 (`evidence/00-run-summary.txt`, run 2026-12-09 20:01 +08:00).
 
 The application under test is the WEBDEV2 final project, branch `week16`:
-<https://github.com/arcticWulf123/webdev2/tree/week16>, commit `6f848eb`.
+<https://github.com/arcticWulf123/webdev2/tree/week16>, commit `dc0fea5`.
+The verification run was captured at `6f848eb`; the only later commit is this
+checkpoint's reciprocal link, with no code or test change.
 The schema and view are the Week 13 files in that repository; nothing is copied
 into this repository. The destructive suite runs on the disposable
 `webdev2_week16_test`; a read-only cross-check runs on the real
