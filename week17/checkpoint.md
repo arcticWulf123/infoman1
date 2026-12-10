@@ -1,4 +1,4 @@
-# Week 17 checkpoint - F5: reproducible database release and handoff
+﻿# Week 17 checkpoint - F5: reproducible database release and handoff
 
 - **Repository:** <https://github.com/arcticWulf123/infoman1>
 - **Folder:** `week17/` on `main`
@@ -195,8 +195,8 @@ two unrelated projects.
 
 | Commit | Change |
 | --- | --- |
-| `<week17 commit>` | release bundle, verification SQL, UAT trigger, cleanup |
-| `<docs commit>` | setup, restore report, UAT, lecture and checkpoint |
+| `46b3bb6` | release bundle, verification SQL, UAT trigger, docs and evidence |
+| this commit | checkpoint update and reciprocal links |
 
 The final `main` head is recorded after the docs commit. No force-push was used;
 `week13`-`week16` remain in the repository.
