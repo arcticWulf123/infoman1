@@ -1,0 +1,32 @@
+Grants after restore (re-provisioned from the sanitized template)
+Grants for wk17_runtime@localhost
+GRANT USAGE ON *.* TO `wk17_runtime`@`localhost`
+GRANT SELECT ON `infoman1_week17_source`.`auth_user` TO `wk17_runtime`@`localhost`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week17_source`.`department` TO `wk17_runtime`@`localhost`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week17_source`.`employee` TO `wk17_runtime`@`localhost`
+GRANT SELECT, INSERT, DELETE ON `infoman1_week17_source`.`salary_changes` TO `wk17_runtime`@`localhost`
+Grants for wk17_report@localhost
+GRANT USAGE ON *.* TO `wk17_report`@`localhost`
+GRANT SELECT ON `infoman1_week17_source`.`v_employee_salary` TO `wk17_report`@`localhost`
+Grants for wk17_restore_runtime@localhost
+GRANT USAGE ON *.* TO `wk17_restore_runtime`@`localhost`
+GRANT SELECT ON `infoman1_week17_restore`.`auth_user` TO `wk17_restore_runtime`@`localhost`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week17_restore`.`department` TO `wk17_restore_runtime`@`localhost`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week17_restore`.`employee` TO `wk17_restore_runtime`@`localhost`
+GRANT SELECT, INSERT, DELETE ON `infoman1_week17_restore`.`salary_changes` TO `wk17_restore_runtime`@`localhost`
+Grants for wk17_restore_report@localhost
+GRANT USAGE ON *.* TO `wk17_restore_report`@`localhost`
+GRANT SELECT ON `infoman1_week17_restore`.`v_employee_salary` TO `wk17_restore_report`@`localhost`
+Grants for wk17_backup@localhost
+GRANT USAGE ON *.* TO `wk17_backup`@`localhost`
+GRANT SELECT, LOCK TABLES, SHOW VIEW, TRIGGER ON `infoman1_week17_source`.* TO `wk17_backup`@`localhost`
+Grants for wk17_restore@localhost
+GRANT USAGE ON *.* TO `wk17_restore`@`localhost`
+GRANT SELECT, INSERT, CREATE, REFERENCES, INDEX, ALTER ON `infoman1_week17_restore`.* TO `wk17_restore`@`localhost`
+
+View definition (installed from views.sql, not from the dump)
+*************************** 1. row ***************************
+                View: v_employee_salary
+         Create View: CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `v_employee_salary` AS select `d`.`name` AS `department`,`e`.`id` AS `employee_id`,concat(`e`.`first_name`,' ',`e`.`last_name`) AS `employee`,`e`.`job_title` AS `job_title`,`e`.`status` AS `status`,`e`.`salary` AS `current_salary`,count(`s`.`id`) AS `change_count`,coalesce(sum(`s`.`amount_change`),0) AS `ledger_total`,round((`e`.`salary` - coalesce(sum(`s`.`amount_change`),0)),2) AS `drift` from ((`employee` `e` join `department` `d` on((`d`.`id` = `e`.`department_id`))) left join `salary_changes` `s` on((`s`.`employee_id` = `e`.`id`))) group by `e`.`id`,`d`.`name`,`e`.`first_name`,`e`.`last_name`,`e`.`job_title`,`e`.`status`,`e`.`salary`
+character_set_client: cp850
+collation_connection: cp850_general_ci

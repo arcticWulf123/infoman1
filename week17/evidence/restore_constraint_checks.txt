@@ -1,0 +1,20 @@
+Restored target: constraint checks and final counts
+Database: infoman1_week17_restore
+
+--- duplicate employee code must fail ---
+ERROR 1062 (23000) at line 1: Duplicate entry 'E1001' for key 'employee.uk_employee_emp_code'
+--- invalid status must fail the CHECK ---
+ERROR 3819 (HY000) at line 1: Check constraint 'chk_employee_status' is violated.
+--- invalid department must fail the foreign key ---
+ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`infoman1_week17_restore`.`employee`, CONSTRAINT `fk_employee_department` FOREIGN KEY (`department_id`) REFERENCES `department` (`id`))
+--- no failed insert added a row ---
++-----------+-------------+----------+
+| employees | ledger_rows | payroll  |
++-----------+-------------+----------+
+|         9 |          14 | 55371.00 |
++-----------+-------------+----------+
++-----------+-------+
+| view_rows | drift |
++-----------+-------+
+|         9 |  0.00 |
++-----------+-------+

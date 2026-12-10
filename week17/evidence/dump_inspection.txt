@@ -1,0 +1,15 @@
+Week 17 sanitized dump inspection
+File: C:\Users\User\webdev2\docs\week17\evidence\backup\source_dump_sanitized.sql
+Size bytes: 6275
+
+CREATE TABLE statements:
+CREATE TABLE `department` (
+CREATE TABLE `employee` (
+CREATE TABLE `salary_changes` (
+CREATE TABLE `auth_user` (
+
+DEFINER occurrences: 0
+CREATE DATABASE occurrences: 0
+USE statements: 0
+DROP TABLE occurrences: 0
+INSERT INTO salary_changes: 1
