@@ -80,7 +80,9 @@ CREATE TABLE `auth_user` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 /*!40000 ALTER TABLE `auth_user` DISABLE KEYS */;
--- auth_user INSERT redacted from the committed evidence.\r\n-- The rehearsal restored the real BCrypt rows; local provisioning recreates them.\r\n-- No password or password hash is stored in the repository.
+-- auth_user INSERT redacted from the committed evidence.
+-- The rehearsal restored the real BCrypt rows; local provisioning recreates them.
+-- No password or password hash is stored in the repository.
 /*!40000 ALTER TABLE `auth_user` ENABLE KEYS */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
