@@ -1,0 +1,28 @@
+﻿# Restore target verification - 2026-12-11 16:34
+# target: infoman1_week17_restore
+## base tables as wk17_restore_runtime
++-------------+
+| departments |
++-------------+
+|           6 |
++-------------+
++-----------+----------+
+| employees | payroll  |
++-----------+----------+
+|         8 | 50900.00 |
++-----------+----------+
++-------------+--------------+
+| ledger_rows | ledger_total |
++-------------+--------------+
+|          11 |     50900.00 |
++-------------+--------------+
+## denied ledger rewrite as wk17_restore_runtime
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'wk17_restore_runtime'@'localhost' for table 'salary_changes'
+## view as wk17_restore_report
++-----------+----------+--------------+-------+
+| view_rows | payroll  | ledger_total | drift |
++-----------+----------+--------------+-------+
+|         8 | 50900.00 |     50900.00 |  0.00 |
++-----------+----------+--------------+-------+
+## denied base-table read as wk17_restore_report
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'wk17_restore_report'@'localhost' for table 'employee'

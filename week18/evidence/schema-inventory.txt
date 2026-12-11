@@ -1,0 +1,37 @@
+﻿# Schema inventory - 2026-12-11 16:38 - infoman1_week17_source (revision wk17-1)
+## tables, columns
++----------------+---------------+---------------+-------------+
+| TABLE_NAME     | COLUMN_NAME   | COLUMN_TYPE   | IS_NULLABLE |
++----------------+---------------+---------------+-------------+
+| auth_user      | id            | bigint        | NO          |
+| auth_user      | username      | varchar(50)   | NO          |
+| auth_user      | password_hash | varchar(68)   | NO          |
+| auth_user      | role          | varchar(20)   | NO          |
+| auth_user      | enabled       | tinyint(1)    | NO          |
+| auth_user      | created_at    | datetime(6)   | NO          |
+| department     | id            | bigint        | NO          |
+| department     | name          | varchar(255)  | NO          |
+| employee       | id            | bigint        | NO          |
+| employee       | emp_code      | char(5)       | NO          |
+| employee       | first_name    | varchar(50)   | NO          |
+| employee       | last_name     | varchar(50)   | NO          |
+| employee       | job_title     | varchar(40)   | NO          |
+| employee       | salary        | decimal(10,2) | NO          |
+| employee       | hire_date     | date          | NO          |
+| employee       | status        | varchar(20)   | NO          |
+| employee       | department_id | bigint        | NO          |
+| salary_changes | id            | bigint        | NO          |
+| salary_changes | employee_id   | bigint        | NO          |
+| salary_changes | amount_change | decimal(10,2) | NO          |
+| salary_changes | reason        | varchar(20)   | NO          |
+| salary_changes | changed_at    | datetime(6)   | NO          |
++----------------+---------------+---------------+-------------+
+## foreign keys
++----------------------------+----------------+-----------------------+
+| CONSTRAINT_NAME            | TABLE_NAME     | REFERENCED_TABLE_NAME |
++----------------------------+----------------+-----------------------+
+| fk_employee_department     | employee       | department            |
+| fk_salary_changes_employee | salary_changes | employee              |
++----------------------------+----------------+-----------------------+
+## ledger definition
+ERROR at line 1: Unknown command '\G'.

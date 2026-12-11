@@ -1,0 +1,41 @@
+﻿# Privilege denials - 2026-12-11 16:32
+## wk17_runtime
++-------------------------------------------------------------------------------------------------------------+
+| Grants for wk17_runtime@localhost                                                                           |
++-------------------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `wk17_runtime`@`localhost`                                                            |
+| GRANT SELECT ON `infoman1_week17_source`.`auth_user` TO `wk17_runtime`@`localhost`                          |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week17_source`.`department` TO `wk17_runtime`@`localhost` |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `infoman1_week17_source`.`employee` TO `wk17_runtime`@`localhost`   |
+| GRANT SELECT, INSERT, DELETE ON `infoman1_week17_source`.`salary_changes` TO `wk17_runtime`@`localhost`     |
++-------------------------------------------------------------------------------------------------------------+
+mysql.exe : ERROR 1142 (42000) at line 1: UPDATE command denied to user 'wk17_runtime'@'localhost' for table 
+'salary_changes'
+At line:28 char:1
++ & $mysql -h 127.0.0.1 -P 3307 -u wk17_runtime infoman1_week17_source  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR 1142 (420...salary_changes':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+mysql.exe : ERROR 1142 (42000) at line 1: CREATE command denied to user 'wk17_runtime'@'localhost' for table 
+'wk18_demo'
+At line:30 char:1
++ & $mysql -h 127.0.0.1 -P 3307 -u wk17_runtime infoman1_week17_source  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR 1142 (420...ble 'wk18_demo':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+## wk17_report
++-------------------------------------------------------------------------------------------+
+| Grants for wk17_report@localhost                                                          |
++-------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `wk17_report`@`localhost`                                           |
+| GRANT SELECT ON `infoman1_week17_source`.`v_employee_salary` TO `wk17_report`@`localhost` |
++-------------------------------------------------------------------------------------------+
+mysql.exe : ERROR 1142 (42000) at line 1: SELECT command denied to user 'wk17_report'@'localhost' for table 'employee'
+At line:37 char:1
++ & $mysql -h 127.0.0.1 -P 3307 -u wk17_report infoman1_week17_source - ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR 1142 (420...able 'employee':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
