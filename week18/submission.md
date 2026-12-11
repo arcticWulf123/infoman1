@@ -28,10 +28,15 @@ the database from the maintainer's side.
 | `submission.md` | this file: links, video index, requirement map, verification steps |
 | `lecture.md` | the database narrative: model, invariant, transactions, privileges, restore |
 | `checkpoint.md` | requirement-to-evidence table, commands used, problems found, limitations |
+| `setup.md` | clean-install, smoke-test, and safe restore instructions for the final release |
+| `test_matrix.md` | executed final tests, results, and evidence locations |
+| `readiness.md` | administrative repository, video, manifest, and ownership audit |
+| `release/` | frozen final schema, seed, view, migration, and sanitized access-control templates |
 | `evidence/` | terminal transcripts from the final run |
 
-The installable files are unchanged from Week 17 and live in
-[`../week17/release/`](../week17/release/):
+`release/` is the frozen Week 18 copy of the reviewed `wk17-1` files. The
+Week 17 originals remain at [`../week17/release/`](../week17/release/) for
+traceability:
 
 | File | Contents |
 | --- | --- |
