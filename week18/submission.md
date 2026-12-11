@@ -49,16 +49,17 @@ The installable files are unchanged from Week 17 and live in
 
 | Time | Chapter |
 | --- | --- |
-| TBD | Database overview: what this half proves |
-| TBD | ERD, keys, constraints and normalization |
-| TBD | Join view and department report, drift 0.00 |
-| TBD | Savepoint: partial rollback versus full rollback |
-| TBD | Least privilege: grants and `ERROR 1142` denials |
-| TBD | Backup, sanitized dump and restore into an empty target |
-| TBD | Handoff checklist and limitations |
+| 11:00 | Database overview: what this half proves |
+| 11:30 | ERD, keys, constraints and normalization |
+| 12:30 | Join view and department report, drift 0.00 |
+| 13:30 | Savepoint: partial rollback versus full rollback |
+| 14:45 | Least privilege: grants and `ERROR 1142` denials |
+| 16:00 | Backup, sanitized dump and restore into an empty target |
+| 17:00 | Handoff checklist and limitations |
 
-`TBD` placeholders are replaced with the published times once the description is
-final. Part A of the same video is indexed in
+Part B starts at 11:00 in the 17:36 cut and ends at 17:36. The marks are
+approximate chapter starts for this cut, so a chapter may begin a few seconds
+before or after its mark. Part A of the same video is indexed in
 `webdev2/docs/week18/submission.md` section 2.
 
 ---
